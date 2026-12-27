@@ -1,4 +1,6 @@
-# HamRadioServerSetup 使用说明
+# HamRadioServerSetup
+
+
 
 HamRadio开服工具。
 
@@ -9,9 +11,9 @@ HamRadio开服工具。
 |项|要求|
 |-|-|
 |系统|Windows 10 / 11，64 位|
-|Java|装完服务端要能跑，26.2 需要 Java 25。工具不会替你下载 Java，只检查，缺了会直说|
+|Java|装完服务端要能跑，26.2 需要 Java 25。工具不会替你下载 Java，只检查，缺了会提示|
 |网络|装的过程中要连 Mojang 和 Fabric 的官方源，国内线路可能慢|
-|磁盘|单个服务端约 200 MB（jar + 依赖库），留 2 GB 更稳|
+|磁盘|单个服务端约 200 MB（jar + 依赖库）|
 
 ## 启动
 
@@ -25,7 +27,7 @@ HamRadio开服工具。
 
 ## 安装步骤
 
-1. **安装目录**：文本框里填路径，或点「选择」弹出 Windows 的文件夹选择框。建议一个空目录，比如 `D:\\\\MC\\\\server`。
+1. **安装目录**：文本框里填路径，或点「选择」弹出 Windows 的文件夹选择框。建议一个空目录，比如 `D:\\\\\\\\MC\\\\\\\\server`。
 2. **Minecraft 版本**：下拉里默认选最新正式版，带「最新正式版」字样；想看旧版或快照自己翻。列表直接从 Mojang 官方清单拉。
 3. **加载器**：装 Mod 就选 `Fabric`，不装 Mod 选「原版（不装 Mod）」。
 4. **加载器版本**：选 Fabric 时这一项才出现，只列这个游戏版本的可用 loader，正式版排前面。默认第一个就是稳的。
@@ -53,7 +55,7 @@ HamRadio开服工具。
 装好的目录长这样：
 
 ```
-D:\\\\MC\\\\server\\\\
+D:\\\\\\\\MC\\\\\\\\server\\\\\\\\
 ├─ fabric-server-launch.jar   或 server.jar
 ├─ libraries/                 Fabric 才有
 ├─ eula.txt                   已经填好 eula=true
@@ -103,7 +105,7 @@ Mod 丢进 `mods/`，重启服务端生效。第一次进服记得给自己 OP�
 |-|-|
 |HamRadio 勾选框是灰的，括号写「不可用」|括号前那行写了原因。最常见是把游戏版本选到了 26.3 或更高——HamRadio 3.2.3 只支持 26.2|
 |HamRadio 显示「读不到 GitHub 发布」|GitHub 接口对未登录请求限每小时 60 次，撞上了就等一会儿；已经缓存过的话会直接用缓存|
-|装完起服报缺 `team\\\_reborn\\\_energy`|HamRadio 3.2.3 的 jar 里已经自带（`META-INF/jars/energy-5.0.0.jar`），正常不会缺。如果自己换过 jar 版本才可能出现，按提示自己补|
+|装完起服报缺 `team\\\\\\\_reborn\\\\\\\_energy`|HamRadio 3.2.3 的 jar 里已经自带（`META-INF/jars/energy-5.0.0.jar`），正常不会缺。如果自己换过 jar 版本才可能出现，按提示自己补|
 |Fabric API 下拉是「（不可用）」|当前游戏版本在 Modrinth 上没有 Fabric API，或者加载器不是 Fabric|
 |想装别的 Mod|工具只自动处理 HamRadio 和 Fabric API，其余 jar 自己丢进 `mods/`|
 
@@ -111,7 +113,7 @@ Mod 丢进 `mods/`，重启服务端生效。第一次进服记得给自己 OP�
 
 |现象|原因与处理|
 |-|-|
-|提示「找到的 Java 是 11，26.2 需要 25」|机器上的 Java 版本不够。装 Java 25，设好 `JAVA\\\_HOME`，或在 PATH 里放 Java 25 的 `bin`|
+|提示「找到的 Java 是 11，26.2 需要 25」|机器上的 Java 版本不够。装 Java 25，设好 `JAVA\\\\\\\_HOME`，或在 PATH 里放 Java 25 的 `bin`|
 |提示「这个目录里已经有一个服务端了」|目录非空且已有 jar。换空目录，或勾「覆盖已有服务端」|
 |提示「版本清单里没有 X」|手填了清单里没有的版本号。刷新列表重选|
 |提示「端口要在 1 到 65535 之间」|端口填错，改回正常范围|
