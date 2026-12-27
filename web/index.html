@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 BA3MCP
+  Licensed under the Apache License, Version 2.0
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>开服工具</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{--bg:#0f1216;--panel:#161b21;--panel2:#1c222a;--line:#2a323c;--text:#dfe6ee;--dim:#8b98a6;--acc:#3ea6ff;--ok:#3ddc84;--warn:#ffb84d;--bad:#ff5f56}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:7px 13px}
+  button:hover{border-color:#3d4855}
+  button.primary{background:#1d5fa8;border-color:#2a74c5}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input,select{font:inherit;background:#0c1014;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 9px;outline:none;width:100%}
+  input:focus,select:focus{border-color:#3a6ea8}
+  header{display:flex;align-items:center;gap:12px;padding:11px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .logo{font-weight:700;letter-spacing:.4px}
+  .hint{font-size:12px;color:var(--dim)}
+  main{display:grid;grid-template-columns:minmax(360px,520px) 1fr;gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+  @media(max-width:1000px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h3{margin:0 0 12px;font-size:13px;color:var(--dim);letter-spacing:.5px;font-weight:600}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--dim);margin-bottom:5px}
+  .row{display:flex;gap:8px;align-items:center}
+  .row > *{min-width:0}
+  .grow{flex:1}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .check{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:8px 0}
+  .check input{width:auto;margin-top:3px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--dim)}
+  .pill.ok{color:var(--ok);border-color:#2f7a4c}
+  .pill.bad{color:var(--bad);border-color:#8a3a36}
+  .bar{height:8px;background:#0c1014;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2a74c5,#3ea6ff);transition:width .3s}
+  .term{background:#080b0e;border:1px solid var(--line);border-radius:8px;height:44vh;overflow:auto;padding:10px;font:12.5px/1.55 Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;word-break:break-all}
+  .term .warn{color:var(--warn)}
+  .term .err{color:var(--bad)}
+  .term .ok{color:var(--ok)}
+  .term .dim{color:var(--dim)}
+  .stage{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+  .done-box{display:none;border-left:3px solid var(--ok);background:#12211a;border-radius:8px;padding:12px 14px;margin-top:12px}
+  .done-box h4{margin:0 0 8px;font-size:14px;color:var(--ok)}
+  .done-box code{background:#0c1014;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-family:Consolas,monospace}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:4px 10px;font-size:13px;margin:8px 0}
+  .kv .k{color:var(--dim)}
+  .kv .v{word-break:break-all}
+  .warnline{color:var(--warn);font-size:12.5px;margin-top:6px}
+  .errline{color:var(--bad);font-size:12.5px;margin-top:6px;display:none}
+  .toast{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:60}
+  .toast div{background:#1e2731;border:1px solid var(--line);border-left:3px solid var(--acc);padding:9px 13px;border-radius:6px;max-width:420px}
+  .toast div.bad{border-left-color:var(--bad)}
+  .sep{height:1px;background:var(--line);margin:14px 0}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">开服工具</span>
+  <span class="hint">选版本 → 选加载器 → 一键装出能直接跑的服务端</span>
+  <span class="grow"></span>
+  <span class="pill" id="javaPill">检测 Java…</span>
+  <button class="ghost" id="btnExit" title="只关闭这个安装器，不影响已经装好的服务端">关闭工具</button>
+</header>
+
+<main>
+  <section class="card">
+    <h3>1 装到哪</h3>
+    <div class="field">
+      <label>安装目录（空目录，或你允许写入的目录）</label>
+      <div class="row">
+        <input id="dir" class="grow" placeholder="例如 D:\MC\hamradio-server" />
+        <button id="btnPick">选择</button>
+      </div>
+      <div class="hint" id="dirHint" style="margin-top:5px">装完这个目录里会有 start.bat、server.jar / fabric-server-launch.jar、mods 和配置文件。</div>
+    </div>
+
+    <div class="sep"></div>
+
+    <h3>2 装什么</h3>
+    <div class="two">
+      <div class="field">
+        <label>Minecraft 版本</label>
+        <select id="mc"><option>读取中…</option></select>
+      </div>
+      <div class="field">
+        <label>加载器</label>
+        <select id="loader">
+          <option value="vanilla">原版（不装 Mod）</option>
+          <option value="fabric">Fabric（装 Mod 用这个）</option>
+          <option value="quilt" disabled>Quilt（不可用：Java 25 上起不来）</option>
+          <option value="forge" disabled>Forge（不可用：暂未支持）</option>
+          <option value="neoforge" disabled>NeoForge（不可用：下载源 503）</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" id="loaderVerField">
+      <label>加载器版本</label>
+      <select id="loaderVer"></select>
+      <div class="hint" id="loaderHint" style="margin-top:5px"></div>
+    </div>
+
+    <div class="sep"></div>
+
+    <h3>3 Mod（可选）</h3>
+    <div id="modsBox">
+      <label class="check"><input type="checkbox" id="hamRadio" /> <span id="hrLabel">HamRadio（读取中…）</span></label>
+      <div class="hint" id="hrHint" style="margin:2px 0 10px 22px"></div>
+      <div class="field">
+        <label>Fabric API 版本</label>
+        <select id="fabricApi"><option>读取中…</option></select>
+        <div class="hint" id="apiHint" style="margin-top:5px"></div>
+      </div>
+      <div class="errline" id="modWarn"></div>
+    </div>
+
+    <div class="two">
+      <div class="field">
+        <label>端口</label>
+        <input id="port" type="number" min="1" max="65535" value="25565" />
+      </div>
+      <div class="field">
+        <label>最大人数</label>
+        <input id="maxPlayers" type="number" min="1" max="200" value="20" />
+      </div>
+    </div>
+    <div class="two">
+      <div class="field">
+        <label>初始内存（MB）</label>
+        <input id="minMb" type="number" min="512" step="512" value="2048" />
+      </div>
+      <div class="field">
+        <label>最大内存（MB）</label>
+        <input id="maxMb" type="number" min="1024" step="512" value="6144" />
+      </div>
+    </div>
+    <div class="field">
+      <label>服务器简介（MOTD）</label>
+      <input id="motd" value="Minecraft 服务器" />
+    </div>
+    <label class="check"><input type="checkbox" id="onlineMode" /> 正版验证（online-mode=true；用外置登录服务时不要勾）</label>
+    <label class="check"><input type="checkbox" id="force" /> 覆盖已有服务端（目录里已经有 server.jar 时才会动手）</label>
+    <label class="check"><input type="checkbox" id="copyPanel" checked /> 顺便把 HamRadioPanel.exe 复制进来（同目录有它时才生效）</label>
+
+    <div class="row" style="margin-top:14px">
+      <button class="primary grow" id="btnInstall">开始安装</button>
+    </div>
+    <div class="errline" id="errLine"></div>
+  </section>
+
+  <section class="card">
+    <h3>进度</h3>
+    <div class="stage"><span id="stageText">等待开始</span><span id="pctText" class="hint">0%</span></div>
+    <div class="bar"><i id="barFill"></i></div>
+
+    <div class="done-box" id="doneBox">
+      <h4>装好了</h4>
+      <div class="kv" id="doneKv"></div>
+      <div class="hint" id="doneNext"></div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button id="btnOpenDir">打开安装目录</button>
+        <button id="btnAgain">再装一个</button>
+      </div>
+    </div>
+
+    <h3 style="margin-top:16px">日志</h3>
+    <div class="term" id="term"><div class="dim">日志会出现在这里。</div></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let ENV = null, VERSIONS = [], installing = false;
+
+function toast(msg, kind) {
+  const d = document.createElement("div");
+  d.textContent = msg;
+  if (kind) d.className = kind;
+  $("#toast").appendChild(d);
+  setTimeout(() => d.remove(), kind === "bad" ? 6000 : 3000);
+}
+
+async function api(path, opt = {}) {
+  const r = await fetch(path, opt);
+  let j = null;
+  try { j = await r.json(); } catch (e) { throw new Error("返回不是 JSON"); }
+  if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+
+function log(text, cls) {
+  const t = $("#term");
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = text;
+  t.appendChild(d);
+  if (t.childElementCount > 3000) t.removeChild(t.firstChild);
+  t.scrollTop = t.scrollHeight;
+}
+
+function setProgress(pct, stage) {
+  pct = Math.max(0, Math.min(100, pct || 0));
+  $("#barFill").style.width = pct + "%";
+  $("#pctText").textContent = pct + "%";
+  if (stage) $("#stageText").textContent = stage;
+}
+
+/* ---------- 环境 ---------- */
+async function loadEnv() {
+  try {
+    ENV = await api("/api/env?need=25");
+  } catch (e) {
+    $("#javaPill").className = "pill bad";
+    $("#javaPill").textContent = "读不到环境";
+    return;
+  }
+  const j = ENV.java;
+  const pill = $("#javaPill");
+  if (!j.path) {
+    pill.className = "pill bad";
+    pill.textContent = "没找到 Java";
+    log("没找到 Java。装一个 Java 25 再回来点「重新检测」。", "err");
+  } else if (j.low) {
+    pill.className = "pill bad";
+    pill.textContent = "Java " + j.major + "（需要 25）";
+  } else {
+    pill.className = "pill ok";
+    pill.textContent = "Java " + j.major + " 可用";
+  }
+  pill.title = j.path || "";
+  if (!ENV.panel) {
+    $("#copyPanel").checked = false;
+    $("#copyPanel").disabled = true;
+    $("#copyPanel").parentElement.style.opacity = .5;
+  }
+}
+
+/* ---------- 版本与加载器 ---------- */
+async function loadVersions() {
+  const sel = $("#mc");
+  try {
+    const j = await api("/api/versions");
+    VERSIONS = j.versions || [];
+    const releases = VERSIONS.filter(v => v.type === "release");
+    if (!releases.length) throw new Error("没有正式版");
+    sel.innerHTML = releases.map(v =>
+      `<option value="${v.id}" ${v.id === j.latest.release ? "selected" : ""}>${v.id}${v.id === j.latest.release ? "（最新正式版）" : ""}</option>`
+    ).join("");
+    const others = VERSIONS.filter(v => v.type !== "release").slice(0, 30);
+    if (others.length) {
+      sel.innerHTML += `<optgroup label="快照 / 预览">` +
+        others.map(v => `<option value="${v.id}">${v.id}</option>`).join("") + `</optgroup>`;
+    }
+    $("#port").value = 25565;
+  } catch (e) {
+    sel.innerHTML = `<option value="">读取失败</option>`;
+    $("#errLine").style.display = "block";
+    $("#errLine").textContent = "版本列表读取失败：" + e.message;
+    return;
+  }
+  await loadLoaders();
+}
+
+async function loadLoaders() {
+  const mc = $("#mc").value;
+  const loader = $("#loader").value;
+  const vsel = $("#loaderVer");
+  $("#loaderVerField").style.display = loader === "vanilla" ? "none" : "";
+  if (loader === "vanilla") return;
+  vsel.innerHTML = `<option>读取中…</option>`;
+  $("#loaderHint").textContent = "";
+  try {
+    const j = await api("/api/loaders?mc=" + encodeURIComponent(mc));
+    const list = loader === "fabric" ? (j.fabric || []) : [];
+    if (!list.length) {
+      vsel.innerHTML = `<option value="">这个版本没有可用 loader</option>`;
+      $("#loaderHint").textContent = j.warn || "换一个游戏版本，或者切回原版。";
+      return;
+    }
+    if (loader === "fabric") {
+      const stable = list.filter(x => x.stable);
+      const use = stable.length ? stable : list;
+      vsel.innerHTML = use.map((x, i) =>
+        `<option value="${x.version}" ${i === 0 ? "selected" : ""}>${x.version}${x.stable ? "（稳定）" : ""}</option>`
+      ).join("");
+      $("#loaderHint").textContent = "列表来自 Fabric 官方元数据，按这个游戏版本筛过。";
+    } else {
+      vsel.innerHTML = list.map((x, i) =>
+        `<option value="${x.version}" ${i === 0 ? "selected" : ""}>${x.version}</option>`
+      ).join("");
+      $("#loaderHint").textContent = "";
+    }
+  } catch (e) {
+    vsel.innerHTML = `<option value="">读取失败</option>`;
+    $("#loaderHint").textContent = e.message;
+  }
+}
+
+/* ---------- Mod ---------- */
+let modState = { hr: null, apis: [] };
+
+async function loadMods() {
+  const mc = $("#mc").value;
+  const loader = $("#loader").value;
+  const lv = $("#loaderVer").value;
+  const box = $("#modsBox");
+  const hr = $("#hamRadio"), apiSel = $("#fabricApi");
+  $("#modWarn").style.display = "none";
+
+  if (loader !== "fabric") {
+    hr.disabled = true; hr.checked = false;
+    apiSel.disabled = true;
+    apiSel.innerHTML = `<option>（不可用）</option>`;
+    $("#hrLabel").textContent = "HamRadio（不可用：当前加载器不是 Fabric）";
+    $("#hrHint").textContent = "";
+    $("#apiHint").textContent = "（不可用，只有 Fabric 才能装）";
+    box.style.opacity = "0.55";
+    return;
+  }
+  box.style.opacity = "1";
+  $("#hrLabel").textContent = "HamRadio（读取中…）";
+
+  try {
+    const j = await api("/api/mods?mc=" + encodeURIComponent(mc) + "&loader=fabric&loaderVersion=" + encodeURIComponent(lv));
+    modState.hr = j.hamradio || null;
+    modState.apis = j.fabricApi || [];
+
+    const h = modState.hr;
+    if (!h || h.error) {
+      hr.disabled = true; hr.checked = false;
+      $("#hrLabel").textContent = "HamRadio（不可用：读不到 GitHub 发布）";
+      $("#hrHint").textContent = h && h.error ? h.error : "";
+    } else if (!h.ok) {
+      hr.disabled = true; hr.checked = false;
+      $("#hrLabel").textContent = `HamRadio ${h.version}（不可用）`;
+      $("#hrHint").textContent = (h.reasons || []).join("；");
+    } else {
+      hr.disabled = false;
+      $("#hrLabel").textContent = `HamRadio ${h.version}（${h.sizeText}，${h.published}）`;
+      $("#hrHint").textContent = "GitHub 最新发布 " + h.tag + "，jar 里声明支持 Minecraft " + (h.mcRange || "任意") +
+        (h.apiRange ? "，需要 Fabric API " + h.apiRange : "");
+    }
+
+    apiSel.disabled = false;
+    if (!modState.apis.length) {
+      apiSel.disabled = true;
+      apiSel.innerHTML = `<option>（不可用）</option>`;
+      $("#apiHint").textContent = j.fabricApiWarn || (mc + " 没有可用的 Fabric API 版本");
+    } else {
+      const want = h && h.suggestApi ? h.suggestApi : modState.apis[0].version;
+      apiSel.innerHTML = modState.apis.map(a =>
+        `<option value="${a.version}" ${a.version === want ? "selected" : ""}>${a.version}（${a.sizeText}）</option>`
+      ).join("");
+      $("#apiHint").textContent = "列表来自 Modrinth，只列 " + mc + " 能用的版本，默认挑满足 HamRadio 要求的最新一个。";
+    }
+
+    if (h && h.missing && h.missing.length) {
+      showWarn("HamRadio " + h.version + " 还声明了这些依赖，工具不分发，缺了服务端会启动失败：" + h.missing.join("、"));
+    } else if (h && h.ok) {
+      hr.checked = true;
+    }
+  } catch (e) {
+    hr.disabled = true;
+    apiSel.disabled = true;
+    apiSel.innerHTML = `<option>（不可用）</option>`;
+    $("#hrLabel").textContent = "HamRadio（不可用：查询失败）";
+    $("#hrHint").textContent = e.message;
+  }
+}
+
+function showWarn(text) {
+  const el = $("#modWarn");
+  el.textContent = text;
+  el.style.display = "block";
+}
+
+/* ---------- 目录 ---------- */
+$("#btnPick").onclick = async () => {
+  try {
+    const j = await api("/api/pickdir");
+    if (j.path) $("#dir").value = j.path;
+  } catch (e) {
+    toast("这个环境不弹选择框，直接填路径：" + e.message, "bad");
+  }
+};
+
+/* ---------- 安装 ---------- */
+function collect() {
+  const opt = {
+    dir: $("#dir").value.trim(),
+    mc: $("#mc").value,
+    loader: $("#loader").value,
+    loaderVersion: $("#loader").value === "vanilla" ? "" : $("#loaderVer").value,
+    minMb: parseInt($("#minMb").value || "2048", 10),
+    maxMb: parseInt($("#maxMb").value || "6144", 10),
+    port: parseInt($("#port").value || "25565", 10),
+    maxPlayers: parseInt($("#maxPlayers").value || "20", 10),
+    motd: $("#motd").value,
+    onlineMode: $("#onlineMode").checked,
+    force: $("#force").checked,
+    copyPanel: $("#copyPanel").checked,
+    hamRadio: $("#loader").value === "fabric" && $("#hamRadio").checked && !$("#hamRadio").disabled,
+    fabricApi: $("#loader").value === "fabric" && !$("#fabricApi").disabled ? ($("#fabricApi").value || "") : "",
+  };
+  return opt;
+}
+
+function validate(opt) {
+  if (!opt.dir) return "先选安装目录";
+  if (!opt.mc) return "先选 Minecraft 版本";
+  if (opt.loader !== "vanilla" && !opt.loaderVersion) return "加载器版本没选上";
+  if (opt.maxMb < 1024) return "最大内存至少 1024";
+  if (opt.minMb > opt.maxMb) return "初始内存不能大于最大内存";
+  if (!(opt.port > 0 && opt.port < 65536)) return "端口要在 1-65535";
+  return "";
+}
+
+$("#btnInstall").onclick = async () => {
+  if (installing) return;
+  const opt = collect();
+  const err = validate(opt);
+  if (err) { toast(err, "bad"); return; }
+  $("#errLine").style.display = "none";
+  $("#term").innerHTML = "";
+  $("#doneBox").style.display = "none";
+  setProgress(0, "准备中");
+  installing = true;
+  $("#btnInstall").disabled = true;
+  $("#btnInstall").textContent = "安装中…";
+  try {
+    await api("/api/install", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(opt),
+    });
+    log("开始安装：" + opt.mc + " / " + opt.loader + (opt.loaderVersion ? " " + opt.loaderVersion : ""), "dim");
+  } catch (e) {
+    installing = false;
+    $("#btnInstall").disabled = false;
+    $("#btnInstall").textContent = "开始安装";
+    toast(e.message, "bad");
+  }
+};
+
+/* ---------- 事件流 ---------- */
+function attachEvents() {
+  const es = new EventSource("/api/events");
+  es.onmessage = ev => {
+    let e;
+    try { e = JSON.parse(ev.data); } catch (err) { return; }
+    if (e.type === "stage") {
+      setProgress(e.pct, e.stage);
+      log("▶ " + e.stage, "dim");
+    } else if (e.type === "progress") {
+      setProgress(e.pct, null);
+      if (e.text && e.text !== "安装器运行中") log("  " + e.text, "dim");
+    } else if (e.type === "log") {
+      const cls = /ERROR|Exception|失败|错误/i.test(e.text) ? "err" : (/WARN/i.test(e.text) ? "warn" : "");
+      log(e.text, cls);
+    } else if (e.type === "done") {
+      setProgress(100, "完成");
+      finish();
+    } else if (e.type === "error") {
+      log("✖ " + e.text, "err");
+      $("#errLine").style.display = "block";
+      $("#errLine").textContent = e.text;
+      installing = false;
+      $("#btnInstall").disabled = false;
+      $("#btnInstall").textContent = "重试";
+      $("#stageText").textContent = "失败";
+    }
+  };
+  es.onerror = () => {
+    es.close();
+    setTimeout(attachEvents, 3000);
+  };
+}
+
+async function finish() {
+  installing = false;
+  $("#btnInstall").disabled = false;
+  $("#btnInstall").textContent = "开始安装";
+  let res = null;
+  try { res = (await api("/api/result")).result; } catch (e) {}
+  if (!res) return;
+  const loaderName = { vanilla: "原版", fabric: "Fabric" }[res.loader] || res.loader;
+  $("#doneKv").innerHTML = `
+    <div class="k">目录</div><div class="v">${res.dir}</div>
+    <div class="k">版本</div><div class="v">${res.mc} · ${loaderName} ${res.version || ""}</div>
+    <div class="k">入口</div><div class="v"><code>${res.entry}</code></div>
+    <div class="k">启动</div><div class="v"><code>start.bat</code>（或双击 <code>双击我.bat</code>）</div>
+    <div class="k">Java</div><div class="v">${res.java}</div>`;
+  const nxt = [];
+  nxt.push("双击 <code>双击我.bat</code> 就能开服；端口和内存都在 <code>start.bat</code> 里，想改直接用记事本打开。");
+  if (res.panel) {
+    nxt.push("<code>" + res.panel + "</code> 已经在目录里了，双击它就能在浏览器里管服务器：启停、看日志、玩家、Mod、备份、定时。");
+  } else {
+    nxt.push("把 <code>HamRadioPanel.exe</code> 放进这个目录再双击，就能在浏览器里管服务器。");
+  }
+  nxt.push("第一次启动会生成 world，大约半分钟出 <code>Done</code>，看到它才算开好。");
+  $("#doneNext").innerHTML = nxt.join("<br>");
+  $("#doneBox").style.display = "block";
+  $("#btnOpenDir").onclick = () => api("/api/open?path=" + encodeURIComponent(res.dir)).catch(e => toast(e.message, "bad"));
+  toast("安装完成", "ok");
+}
+
+$("#btnExit").onclick = async () => {
+    if (!confirm("关闭安装器窗口？已经装好的服务端不受影响。")) return;
+    try { await fetch("/api/exit", { method: "POST" }); } catch (e) {}
+    setTimeout(() => { document.body.innerHTML = "<div style='padding:40px;font:16px system-ui'>安装器已关闭，这个页面可以关掉了。</div>"; }, 300);
+  };
+  $("#btnAgain").onclick = () => {
+  $("#doneBox").style.display = "none";
+  $("#term").innerHTML = "";
+  setProgress(0, "等待开始");
+};
+
+/* ---------- 绑定 ---------- */
+$("#mc").onchange = async () => { await loadLoaders(); await loadMods(); };
+$("#loaderVer").onchange = () => loadMods();
+$("#loader").onchange = async () => { await loadLoaders(); await loadMods(); };
+attachEvents();
+loadEnv();
+loadVersions();
+</script>
+</body>
+</html>
