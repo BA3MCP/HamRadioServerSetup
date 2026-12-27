@@ -1,6 +1,10 @@
 # HamRadioServerSetup
 
-一个单文件开服工具。
+装一台服务端最烦的不是下载，是记不住：到底下哪个 jar、loader 用哪个版本、`eula` 在哪改、`start.bat` 里 `-Xmx` 写多少。这个工具把这些问一遍，然后自己做完了。
+
+- **版本自己读**：从 Mojang 官方清单拉 26.x 正式版与快照
+- **Mod 一步到位**：勾一下就取 HamRadio 最新发布和配套 Fabric API，装完直接进 `mods/`
+- **装完就能跑**：`start.bat`、`server.properties`、`eula.txt`、`mods/` 全部写好，双击开服
 
 ## 作用
 
