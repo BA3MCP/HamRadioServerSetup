@@ -14,95 +14,32 @@
 
 package main
 
+// 入口：不再监听 8630，也不再开浏览器；直接起一个原生窗口。
+
 import (
-	_ "embed"
-	"encoding/json"
-	"flag"
 	"log"
-	"net"
-	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
-	"time"
 )
 
-const setupVer = "1.1.0"
-
-//go:embed web/index.html
-var indexHTML []byte
+const setupVer = "2.0.0"
 
 func main() {
-	port := flag.Int("port", 8630, "面板端口")
-	noBrowser := flag.Bool("nobrowser", false, "启动后不自动开浏览器")
-	flag.Parse()
+	self, err := os.Executable()
+	base := "."
+	if err == nil {
+		base = filepath.Dir(self)
+	}
 
-	self, _ := os.Executable()
-	base := filepath.Dir(self)
+	// 装完的日志也留一份在 exe 同目录，方便回看
 	if f, err := os.OpenFile(filepath.Join(base, "setup.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644); err == nil {
 		log.SetOutput(f)
 		log.SetFlags(log.LstdFlags)
 	}
 
-	setup := newSetup()
-	a := &api{setup: setup}
-
-	ln, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(*port))
-	if err != nil {
-		// 端口被占：可能已经开着一个，直接打开它
-		for i := 0; i < 5; i++ {
-			p := *port + i
-			if u, ok := probeSelf(p); ok {
-				if !*noBrowser {
-					openBrowser(u)
-				}
-				return
-			}
-		}
-		if !*noBrowser && probePort(*port) {
-			openBrowser("http://127.0.0.1:" + strconv.Itoa(*port))
-			return
-		}
-		log.Println("端口被占用，无法启动")
-		alert("8630 前后的端口都被别的程序占了，安装器没能启动。\n\n可以用参数换个端口再开：\nHamRadioServerSetup.exe -port 8631")
-		os.Exit(1)
+	if !singleInstance("HamRadioSetupWin32", setupClass, setupTitle) {
+		return
 	}
 
-	url := "http://127.0.0.1:" + strconv.Itoa(*port)
-	log.Println("HamRadioServerSetup 已启动：" + url)
-	srv := &http.Server{Handler: a.routes(), ReadHeaderTimeout: 10 * time.Second}
-	if !*noBrowser {
-		go func() {
-			time.Sleep(500 * time.Millisecond)
-			openBrowser(url)
-		}()
-	}
-	if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
-		log.Println("服务退出：", err)
-	}
-}
-
-func probeSelf(port int) (string, bool) {
-	c := &http.Client{Timeout: 600 * time.Millisecond}
-	resp, err := c.Get("http://127.0.0.1:" + strconv.Itoa(port) + "/api/ping")
-	if err != nil {
-		return "", false
-	}
-	defer resp.Body.Close()
-	var body struct {
-		App string `json:"app"`
-	}
-	if json.NewDecoder(resp.Body).Decode(&body) != nil || body.App != "HamRadioServerSetup" {
-		return "", false
-	}
-	return "http://127.0.0.1:" + strconv.Itoa(port), true
-}
-
-func probePort(port int) bool {
-	c, err := net.DialTimeout("tcp", "127.0.0.1:"+strconv.Itoa(port), 300*time.Millisecond)
-	if err != nil {
-		return false
-	}
-	c.Close()
-	return true
+	runSetupUI(newSetup())
 }
